@@ -4,7 +4,7 @@ import Note from "@/models/Note";
 
 async function getNotes() {
   await dbConnect();
-  const notes = await Note.find({}).sort({ createdAt: -1 });
+  const notes = await Note.find({}).sort({ createdAt: -1 }).lean();
 
   return notes.map((note) => ({
     ...note,

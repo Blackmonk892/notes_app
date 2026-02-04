@@ -7,6 +7,10 @@ const NotesClient = ({ initialNotes }) => {
   const [content, setContent] = useState("");
   const [loading, setloading] = useState(false);
 
+  const [editingId, setEditingId] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
+
   const createNote = async (e) => {
     e.preventDefault();
 
@@ -19,9 +23,37 @@ const NotesClient = ({ initialNotes }) => {
         body: JSON.stringify({ title, content }),
       });
       const result = await response.json();
-      console.log(result);
+      //console.log(result);
+
+      if (result.success) {
+        setNotes([result.data, ...notes]);
+        toast.success("Notes Created Successfully");
+        setTitle("");
+        setContent("");
+      }
       setloading(false);
-    } catch (error) {}
+    } catch (error) {
+      console.error("Error creating note:", error);
+      toast.error("Failed to create note");
+    }
+  };
+
+  const deleteNote = async (id) => {
+    try {
+      const response = await fetch(`api/notes/${id}`, {
+        method: "DELETE",
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        setNotes(notes.filter((note) => note._id !== id));
+        toast.success("Note Deleted Successfully");
+      }
+    } catch (error) {
+      console.error("Error deleting note:", error);
+      toast.error("Failed to delete note");
+    }
   };
 
   return (
@@ -66,16 +98,31 @@ const NotesClient = ({ initialNotes }) => {
         ) : (
           notes.map((note) => (
             <div key={note._id} className="bg-white p-6 rounded-lg shadow-md">
-              <h3 className="text-lg font-semibold">{note.title}</h3>
-              <p className="text-gray-700 mb-2">{note.content}</p>
-              <div className="flex gap-2">
-                <button className="text-blue-500 hover:text-blue-700 text-sm">
-                  Edit
-                </button>
-                <button className="text-red-500 hover:text-red-700 text-sm">
-                  Delete
-                </button>
+              <div className="flex justify-between items-start mb-2">
+                <h3 className="text-lg font-semibold">{note.title}</h3>
+                <p className="text-gray-700 mb-2">{note.content}</p>
+                <div className="flex gap-2">
+                  <button className="text-blue-500 hover:text-blue-700 text-sm">
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => deleteNote(note._id)}
+                    className="text-red-500 hover:text-red-700 text-sm"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
+
+              <p className="text-gray-700 mb-2">{notes.content}</p>
+              <p className="text-sm text-gray-500">
+                Created: {new Date(note.createdAt).toLocaleString()}{" "}
+              </p>
+              {note.updatedAt !== note.createdAt && (
+                <p className="text-sm text-gray-500">
+                  Updated: {new Date(note.updatedAt).toLocaleString()}{" "}
+                </p>
+              )}
             </div>
           ))
         )}
